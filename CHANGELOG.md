@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+### Added
+- **Windows autostart for `ginko serve`**: `ginko setup autostart` (and the existing "start automatically at login?" prompt) now registers a per-user Task Scheduler task, `ginko-serve`, that runs at logon. It needs no admin rights, runs hidden through `conhost --headless`, and appends its log to `%USERPROFILE%\.ginko\logs\ginko-serve.log`. Re-running replaces the task in place. Spec: `docs/specs/windows-autostart.md`.
+- `ginko setup autostart --remove`: deletes the Windows task, and does nothing if the task is missing. On Linux and macOS it prints the manual removal commands.
+
+---
+
 ## [v1.0] — Stable local-first memory server
 
 ### Added

@@ -90,6 +90,29 @@ Expand-Archive "$env:TEMP\ginko.zip" -DestinationPath "$env:LOCALAPPDATA\ginko"
 [Environment]::SetEnvironmentVariable("PATH", $env:PATH + ";$env:LOCALAPPDATA\ginko", "User")
 ```
 
+### Start `ginko serve` at login (Windows)
+
+```powershell
+ginko setup autostart            # register and start now
+ginko setup autostart --remove   # unregister
+```
+
+This registers a per-user Task Scheduler task named `ginko-serve` that runs at
+**your** logon. Admin rights are not required. The server runs hidden (through
+`conhost --headless`), and its output is appended to
+`%USERPROFILE%\.ginko\logs\ginko-serve.log`. If nothing is listening on
+`127.0.0.1:8787` yet, the task also starts right away.
+
+- Running it again replaces the task in place, for example after moving the
+  binary. Keep `memserver.exe` next to `ginko.exe`.
+- `--remove` deletes the task and does not stop a server that is already
+  running. If there is no task, it does nothing and exits 0.
+- To inspect or start the task by hand: `schtasks /query /tn ginko-serve /v` and
+  `schtasks /run /tn ginko-serve`.
+
+The `ginko setup` prompt "start automatically at login?" does the same thing.
+Design notes: [`docs/specs/windows-autostart.md`](specs/windows-autostart.md).
+
 ---
 
 ## Docker
