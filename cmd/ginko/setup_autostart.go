@@ -5,10 +5,13 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/user"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"text/template"
+
+	"github.com/salemarsm/ginko/config"
 )
 
 func askAndInstallAutostart() {
@@ -40,10 +43,40 @@ func installAutostart() error {
 		return installSystemdUserService(bin)
 	case "darwin":
 		return installLaunchdAgent(bin)
+	case "windows":
+		return installWindowsAutostart(bin)
 	default:
 		fmt.Printf("Autostart not supported on %s. Start manually with: ginko serve\n", runtime.GOOS)
 		return nil
 	}
+}
+
+// removeAutostart undoes installAutostart. Only Windows has an automated
+// removal; other platforms get the manual commands.
+func removeAutostart() error {
+	switch runtime.GOOS {
+	case "windows":
+		return removeWindowsTask()
+	case "linux":
+		fmt.Println("Remove with: systemctl --user disable --now ginko-serve && rm ~/.config/systemd/user/ginko-serve.service")
+	case "darwin":
+		fmt.Println("Remove with: launchctl unload -w ~/Library/LaunchAgents/com.ginko.serve.plist && rm ~/Library/LaunchAgents/com.ginko.serve.plist")
+	default:
+		fmt.Printf("Autostart not supported on %s; nothing to remove.\n", runtime.GOOS)
+	}
+	return nil
+}
+
+func installWindowsAutostart(bin string) error {
+	u, err := user.Current()
+	if err != nil {
+		return fmt.Errorf("cannot determine current user: %w", err)
+	}
+	sysRoot := os.Getenv("SystemRoot")
+	if sysRoot == "" {
+		sysRoot = `C:\Windows`
+	}
+	return installWindowsTask(bin, config.DefaultDataDir(), u.Username, sysRoot)
 }
 
 func resolveGinkoBin() (string, error) {

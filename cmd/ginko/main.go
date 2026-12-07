@@ -212,9 +212,20 @@ func runSetup(args []string) {
 		}
 	case "all":
 		doSetupUnified(args[1:])
+	case "autostart":
+		var err error
+		if hasFlag(args[1:], "--remove") {
+			err = removeAutostart()
+		} else {
+			err = installAutostart()
+		}
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "ginko setup autostart: %v\n", err)
+			os.Exit(1)
+		}
 	default:
 		fmt.Fprintf(os.Stderr, "ginko setup: unsupported agent %q\n", agent)
-		fmt.Fprintln(os.Stderr, "Supported agents: claude-code, openclaw, all (interactive)")
+		fmt.Fprintln(os.Stderr, "Supported agents: claude-code, openclaw, all (interactive), autostart")
 		os.Exit(2)
 	}
 }
@@ -230,6 +241,8 @@ Agents:
   claude-code     Add ginko MCP server to Claude Code settings
   openclaw        Add ginko MCP server to OpenClaw settings
   all             Interactive setup for all detected agents
+  autostart       Start ginko serve at login (systemd / launchd / Windows Task Scheduler);
+                  add --remove to undo
 
 Flags:
   --scope user|project    Where to install claude-code (default: user)
@@ -246,6 +259,8 @@ Examples:
   ginko setup claude-code
   ginko setup openclaw --dry-run
   ginko setup claude-code --scope project
+  ginko setup autostart                 # start ginko serve at every login
+  ginko setup autostart --remove
 `
 
 func setupClaudeCode(args []string) {
